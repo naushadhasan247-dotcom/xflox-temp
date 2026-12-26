@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 18% safe adaptive inset margin on all sides (108dp * 0.64 = 69dp) -->
+    <item
+        android:width="69dp"
+        android:height="69dp"
+        android:drawable="@drawable/ic_xflox_crystal_emblem"
+        android:gravity="center" />
+</layer-list>

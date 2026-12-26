@@ -1,0 +1,223 @@
+name: Auto Build & Release APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: "Optional release notes shown in the Force Update dialog"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compute next versionCode and versionName
+        id: version
+        run: |
+          git fetch --tags --force
+          LAST_TAG=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          LAST_CODE=1
+          if [ -n "$LAST_TAG" ]; then
+            EXTRACTED=$(echo "$LAST_TAG" | sed -E 's/^v[0-9]+\.[0-9]+\.([0-9]+).*/\1/')
+            if echo "$EXTRACTED" | grep -qE '^[0-9]+$'; then
+              LAST_CODE=$EXTRACTED
+            fi
+          fi
+          NEXT_CODE=$((LAST_CODE + 1))
+          if [ "$NEXT_CODE" -lt 2 ]; then
+            NEXT_CODE=2
+          fi
+          NEXT_NAME="1.0.${NEXT_CODE}"
+          echo "version_code=$NEXT_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$NEXT_NAME" >> "$GITHUB_OUTPUT"
+          echo "tag_name=v${NEXT_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Next release: v${NEXT_NAME} (versionCode=${NEXT_CODE})"
+
+      - name: Generate .env for BuildConfig secrets
+        env:
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          AGORA_APP_ID: ${{ secrets.AGORA_APP_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+          ADMOB_INTERSTITIAL_ID: ${{ secrets.ADMOB_INTERSTITIAL_ID }}
+          ADMOB_REWARDED_ID: ${{ secrets.ADMOB_REWARDED_ID }}
+          UNITY_GAME_ID: ${{ secrets.UNITY_GAME_ID }}
+          STARTIO_APP_ID: ${{ secrets.STARTIO_APP_ID }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_DATABASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+        run: |
+          if [ -f app/google-services.json ]; then
+            echo "Found existing app/google-services.json; keeping it intact."
+          elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "Decoding app/google-services.json from GitHub Secrets..."
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json || echo "::warning::Failed to decode GOOGLE_SERVICES_JSON_BASE64."
+          else
+            echo "::warning::app/google-services.json is missing; relying on fallback BuildConfig values."
+          fi
+
+          trim() { printf '%s' "$1" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//'; }
+          C_NAME="$(trim "${CLOUDINARY_CLOUD_NAME:-}")"
+          C_PRESET="$(trim "${CLOUDINARY_UPLOAD_PRESET:-}")"
+          C_KEY="$(trim "${CLOUDINARY_API_KEY:-}")"
+          A_ID="$(trim "${AGORA_APP_ID:-}")"
+          S_URL="$(trim "${SUPABASE_URL:-}")"
+          S_KEY="$(trim "${SUPABASE_ANON_KEY:-}")"
+          AM_APP="$(trim "${ADMOB_APP_ID:-}")"
+          AM_BAN="$(trim "${ADMOB_BANNER_ID:-}")"
+          AM_INT="$(trim "${ADMOB_INTERSTITIAL_ID:-}")"
+          AM_REW="$(trim "${ADMOB_REWARDED_ID:-}")"
+          U_ID="$(trim "${UNITY_GAME_ID:-}")"
+          ST_ID="$(trim "${STARTIO_APP_ID:-}")"
+          FB_PROJECT="$(trim "${FIREBASE_PROJECT_ID:-}")"
+          FB_DB="$(trim "${FIREBASE_DATABASE_URL:-}")"
+          FB_APP="$(trim "${FIREBASE_APP_ID:-}")"
+          FB_KEY="$(trim "${FIREBASE_API_KEY:-}")"
+          FB_BUCKET="$(trim "${FIREBASE_STORAGE_BUCKET:-}")"
+
+          if ! printf '%s' "$AM_APP" | grep -qE '^ca-app-pub-[0-9]{16}~[0-9]{10}$'; then
+            AM_APP="ca-app-pub-3940256099942544~3347511713"
+          fi
+          if ! printf '%s' "$ST_ID" | grep -qE '^[0-9]{8,12}$'; then
+            ST_ID="200000000"
+          fi
+
+          {
+            echo "CLOUDINARY_CLOUD_NAME=${C_NAME:-CLOUDINARY_CLOUD_NAME_DEFAULT_VALUE}"
+            echo "CLOUDINARY_UPLOAD_PRESET=${C_PRESET:-CLOUDINARY_UPLOAD_PRESET_DEFAULT_VALUE}"
+            echo "CLOUDINARY_API_KEY=${C_KEY:-CLOUDINARY_API_KEY_DEFAULT_VALUE}"
+            echo "AGORA_APP_ID=${A_ID:-AGORA_APP_ID_DEFAULT_VALUE}"
+            echo "SUPABASE_URL=${S_URL:-SUPABASE_URL_DEFAULT_VALUE}"
+            echo "SUPABASE_ANON_KEY=${S_KEY:-SUPABASE_ANON_KEY_DEFAULT_VALUE}"
+            echo "ADMOB_APP_ID=${AM_APP}"
+            echo "ADMOB_BANNER_ID=${AM_BAN:-ADMOB_BANNER_ID_DEFAULT_VALUE}"
+            echo "ADMOB_INTERSTITIAL_ID=${AM_INT:-ADMOB_INTERSTITIAL_ID_DEFAULT_VALUE}"
+            echo "ADMOB_REWARDED_ID=${AM_REW:-ADMOB_REWARDED_ID_DEFAULT_VALUE}"
+            echo "UNITY_GAME_ID=${U_ID:-UNITY_GAME_ID_DEFAULT_VALUE}"
+            echo "STARTIO_APP_ID=${ST_ID}"
+            echo "GITHUB_RELEASES_REPO=${{ github.repository }}"
+            if [ -n "$FB_PROJECT" ]; then echo "FIREBASE_PROJECT_ID=${FB_PROJECT}"; fi
+            if [ -n "$FB_DB" ]; then echo "FIREBASE_DATABASE_URL=${FB_DB}"; fi
+            if [ -n "$FB_APP" ]; then echo "FIREBASE_APP_ID=${FB_APP}"; fi
+            if [ -n "$FB_KEY" ]; then echo "FIREBASE_API_KEY=${FB_KEY}"; fi
+            if [ -n "$FB_BUCKET" ]; then echo "FIREBASE_STORAGE_BUCKET=${FB_BUCKET}"; fi
+          } > .env
+
+          echo ".env generated cleanly for BuildConfig."
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Build Signed Release APK
+        id: build_apk
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          VERSION_CODE="${{ steps.version.outputs.version_code }}"
+          VERSION_NAME="${{ steps.version.outputs.version_name }}"
+          APK_OUT="Xflox-v${VERSION_NAME}.apk"
+          KEYSTORE_PATH="${{ github.workspace }}/app/release.keystore"
+          EFFECTIVE_ALIAS="upload"
+
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "Decoding release keystore from GitHub Secrets..."
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            EFFECTIVE_STORE_PASSWORD="$STORE_PASSWORD"
+            EFFECTIVE_KEY_PASSWORD="$KEY_PASSWORD"
+            if [ -n "$KEY_ALIAS" ]; then
+              EFFECTIVE_ALIAS="$KEY_ALIAS"
+            fi
+          else
+            echo "KEYSTORE_BASE64 secret not set; generating a valid release keystore with keytool..."
+            GENERATED_PASS="$(openssl rand -hex 16)"
+            EFFECTIVE_STORE_PASSWORD="$GENERATED_PASS"
+            EFFECTIVE_KEY_PASSWORD="$GENERATED_PASS"
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias "$EFFECTIVE_ALIAS" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "$EFFECTIVE_STORE_PASSWORD" \
+              -keypass "$EFFECTIVE_KEY_PASSWORD" \
+              -dname "CN=X Flox, OU=Mobile, O=X Flox, L=Mumbai, ST=MH, C=IN"
+            echo "NOTE: This keystore was auto-generated for this run. Save a permanent keystore in GitHub Secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_PASSWORD) so SHA-1/SHA-256 stay constant across releases."
+          fi
+
+          echo "================================================================"
+          echo "  X FLOX RELEASE SIGNING FINGERPRINTS (Google Sign-In / Firebase)"
+          echo "================================================================"
+          keytool -list -v \
+            -keystore "$KEYSTORE_PATH" \
+            -alias "$EFFECTIVE_ALIAS" \
+            -storepass "$EFFECTIVE_STORE_PASSWORD" | grep -E "Alias name:|Owner:|SHA1:|SHA256:" || true
+          echo "================================================================"
+
+          KEYSTORE_PATH="$KEYSTORE_PATH" \
+          STORE_PASSWORD="$EFFECTIVE_STORE_PASSWORD" \
+          KEY_PASSWORD="$EFFECTIVE_KEY_PASSWORD" \
+          ./gradlew :app:assembleRelease \
+            -PAPP_VERSION_CODE="$VERSION_CODE" \
+            -PAPP_VERSION_NAME="$VERSION_NAME" \
+            --no-daemon
+
+          BUILT_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+
+          if [ -z "$BUILT_APK" ] || [ ! -f "$BUILT_APK" ]; then
+            echo "ERROR: Release APK output not found!"
+            exit 1
+          fi
+
+          cp "$BUILT_APK" "$APK_OUT"
+          echo "apk_path=$APK_OUT" >> "$GITHUB_OUTPUT"
+          ls -lh "$APK_OUT"
+
+      - name: Create and push git tag
+        run: |
+          TAG="${{ steps.version.outputs.tag_name }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Xflox Release $TAG"
+          git push origin "$TAG"
+
+      - name: Publish GitHub Release with APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: Xflox ${{ steps.version.outputs.tag_name }}
+          body: ${{ github.event.inputs.release_notes || format('Automatic build {0} (versionCode {1}). Install inside Xflox to get the latest features and fixes.', steps.version.outputs.tag_name, steps.version.outputs.version_code) }}
+          generate_release_notes: true
+          files: ${{ steps.build_apk.outputs.apk_path }}

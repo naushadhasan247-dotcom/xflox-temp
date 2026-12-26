@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Calculator display panel -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M34,29h40c2.2,0 4,1.8 4,4v12c0,2.2 -1.8,4 -4,4h-40c-2.2,0 -4,-1.8 -4,-4v-12c0,-2.2 1.8,-4 4,-4z" />
+    <!-- Subtle display readout bar -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M56,37h16v4h-16z" />
+    <!-- Number keys -->
+    <path
+        android:fillColor="#334155"
+        android:pathData="M34,54h8c2.2,0 4,1.8 4,4v2c0,2.2 -1.8,4 -4,4h-8c-2.2,0 -4,-1.8 -4,-4v-2c0,-2.2 1.8,-4 4,-4z" />
+    <path
+        android:fillColor="#334155"
+        android:pathData="M50,54h8c2.2,0 4,1.8 4,4v2c0,2.2 -1.8,4 -4,4h-8c-2.2,0 -4,-1.8 -4,-4v-2c0,-2.2 1.8,-4 4,-4z" />
+    <path
+        android:fillColor="#334155"
+        android:pathData="M34,68h8c2.2,0 4,1.8 4,4v2c0,2.2 -1.8,4 -4,4h-8c-2.2,0 -4,-1.8 -4,-4v-2c0,-2.2 1.8,-4 4,-4z" />
+    <path
+        android:fillColor="#334155"
+        android:pathData="M50,68h8c2.2,0 4,1.8 4,4v2c0,2.2 -1.8,4 -4,4h-8c-2.2,0 -4,-1.8 -4,-4v-2c0,-2.2 1.8,-4 4,-4z" />
+    <!-- Operator / Equals accent key -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M66,54h8c2.2,0 4,1.8 4,4v16c0,2.2 -1.8,4 -4,4h-8c-2.2,0 -4,-1.8 -4,-4v-16c0,-2.2 1.8,-4 4,-4z" />
+    <!-- Equals symbol inside orange key -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,62.5h8v2.5h-8zM66,68h8v2.5h-8z" />
+</vector>

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/recaptcha_site_key,@string/project_id,@string/firebase_database_url,@string/google_app_id,@string/google_api_key,@string/google_storage_bucket,@string/gcm_defaultSenderId,@string/default_web_client_id,@mipmap/*,@font/*,@drawable/ic_xflox_crystal_emblem,@drawable/xflox_sapphire_auth_plate_1797949098678" />

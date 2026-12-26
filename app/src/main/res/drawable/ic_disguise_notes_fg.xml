@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Note pad body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,26h40c3.3,0 6,2.7 6,6v44c0,3.3 -2.7,6 -6,6h-40c-3.3,0 -6,-2.7 -6,-6v-44c0,-3.3 2.7,-6 6,-6z" />
+    <!-- Top amber binding strip -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M34,26h40c3.3,0 6,2.7 6,6v6h-52v-6c0,-3.3 2.7,-6 6,-6z" />
+    <!-- Ruled lines -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M36,48h36v3h-36zM36,57h28v3h-28zM36,66h34v3h-34z" />
+    <!-- Small checkmark bullet -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M36,40h18v3h-18z" />
+</vector>
